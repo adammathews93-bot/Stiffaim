@@ -1,0 +1,787 @@
+
+<!doctype html><html><head><meta charset="utf-8"><title>Hunt Game</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+:root{
+  --bg:#0b0e0f;--panel:#111416;--panel2:#161a1c;--border:#1e2428;
+  --green:#00e701;--gold:#f0b429;--red:#e74c3c;--purple:#7c3aed;
+  --text:#f0f0f0;--muted:#6b7280;--card:#1a1e21;
+}
+*{box-sizing:border-box}
+body{font-family:'Inter',Arial,sans-serif;background:var(--bg);color:var(--text);margin:0;padding:16px}
+.wrap{max-width:1400px;margin:0 auto}
+.header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+h1{font-size:22px;font-weight:800;margin:0;letter-spacing:-.02em}
+h1 span{color:var(--green)}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px}
+.name-row input{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-family:inherit;font-weight:700;font-size:14px}
+.score-box{display:flex;gap:10px;align-items:center;margin:10px 0}
+.score{font-size:28px;font-weight:800;color:var(--green);min-width:70px}
+.actions{display:flex;flex-direction:column;gap:7px}
+button{padding:9px 12px;border-radius:8px;border:0;cursor:pointer;font-family:inherit;font-weight:600;font-size:13px;transition:filter .15s}
+button:hover{filter:brightness(1.15)}
+.btn-green{background:var(--green);color:#000}
+.btn-blue{background:#2563eb;color:#fff}
+.btn-pink{background:#db2777;color:#fff}
+.btn-red{background:var(--red);color:#fff}
+.btn-dark{background:#2a2e32;color:var(--text);border:1px solid var(--border)}
+.btn-purple{background:var(--purple);color:#fff}
+.hunt-list,.history{margin-top:12px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px}
+.hunt-list-inner{overflow:hidden;position:relative;}
+.hunt-item{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;background:var(--card);border:1px solid var(--border);border-radius:8px;font-size:14px;cursor:pointer;transition:background .15s,border-color .15s}
+.hunt-item:last-child{margin-bottom:0}
+.hunt-item:hover{background:#1e2428;border-color:#2e3438}
+.hunt-num{color:var(--muted);font-size:12px;min-width:20px;text-align:right}
+.hunt-slot{font-weight:600;color:var(--text);flex:1}
+.hunt-player{font-size:12px;color:var(--muted)}
+.hunt-bet{font-size:12px;color:var(--green);white-space:nowrap}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);align-items:center;justify-content:center;z-index:100}
+.modal-card{background:var(--panel);border:1px solid var(--border);padding:20px;border-radius:14px;min-width:320px;max-width:420px;width:90%}
+.modal-card h3{margin:0 0 4px;font-size:16px;font-weight:700}
+.modal-card input,.modal-card select{display:block;width:100%;margin:8px 0;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-family:inherit;font-size:14px}
+.modal-card label{font-size:12px;color:var(--muted);margin-top:4px;display:block}
+.rule-list{margin-top:10px;color:#ccc;font-size:13px}
+.rule-item{margin:5px 0}
+.meta{margin:0;color:var(--muted);font-size:12px}
+.hunt-payout{font-size:12px;color:var(--gold);white-space:nowrap}
+.hunt-payout-pts{font-size:12px;font-weight:700;white-space:nowrap}
+.payout-pending{font-size:11px;color:#3a3f44;white-space:nowrap;font-style:italic}
+.hunt-item.is-current{background:#0a1f0a;border:1.5px solid var(--green)}
+.hunt-item.is-current:hover{background:#0d260d}
+.hunt-item.is-done{opacity:.4}
+.hunt-item.is-done .hunt-slot{text-decoration:line-through;color:var(--muted)}
+.hunt-arrow{font-size:16px;color:var(--green);min-width:18px;text-align:center}
+.stage-switch{display:flex;align-items:center;gap:4px;background:var(--panel);border-radius:999px;padding:4px;border:1px solid var(--border)}
+.stage-btn{padding:6px 18px;border-radius:999px;border:0;cursor:pointer;font-size:13px;font-weight:700;background:transparent;color:var(--muted);transition:all .2s;font-family:inherit}
+.stage-btn.active{background:var(--green);color:#000}
+.add-player-btn{background:var(--panel2);border:2px dashed var(--border);border-radius:12px;padding:14px 18px;color:var(--muted);cursor:pointer;font-size:13px;font-weight:600;transition:border-color .2s,color .2s;}
+.add-player-btn:hover{border-color:var(--green);color:var(--green);filter:none}
+</style></head><body><div class="wrap">
+
+<section class="header">
+  <div>
+    <h1>1v1 <span>Slot</span> Battle Tracker</h1>
+    <p class="meta">Type player names, click bonuses, and log each hunt into the Hunt List.</p>
+  </div>
+  <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <label style="font-size:13px;color:#aaa;white-space:nowrap;">Bet Size ($)</label>
+      <input id="globalBet" type="number" min="0" step="0.01" placeholder="e.g. 1.00"
+        style="width:100px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:#fff;font-size:14px;font-family:inherit;">
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <label style="font-size:13px;color:#aaa;white-space:nowrap;">Start Balance ($)</label>
+      <input id="startBalance" type="number" min="0" step="0.01" placeholder="e.g. 1000.00"
+        style="width:120px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:#fff;font-size:14px;font-family:inherit;">
+    </div>
+  </div>
+  <div class="stage-switch">
+    <button class="stage-btn active" id="btnStage1" onclick="setStage(1)">Stage 1 — Hunting</button>
+    <button class="stage-btn" id="btnStage2" onclick="setStage(2)">Stage 2 — Opening</button>
+  </div>
+</section>
+
+<div id="stage2Banner" style="display:none;margin-bottom:16px;padding:14px 18px;background:#0a1a0a;border:1.5px solid #00e701;border-radius:12px;align-items:center;gap:14px;flex-wrap:wrap;">
+  <span style="font-size:22px;color:#00e701;">▶</span>
+  <div>
+    <div style="font-size:11px;color:#00e701;font-weight:700;letter-spacing:.08em;text-transform:uppercase;">Now Opening</div>
+    <div id="currentBonusName" style="font-size:20px;font-weight:800;color:#fff;">—</div>
+    <div id="currentBonusPlayer" style="font-size:12px;color:#6b7280;margin-top:2px;"></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap;">
+    <div style="text-align:center;">
+      <div style="font-size:11px;color:#6b7280;margin-bottom:4px;">Win Amount ($)</div>
+      <input id="bannerWinAmount" type="number" min="0" step="0.01" placeholder="0.00" oninput="updateBannerPreview()"
+        style="width:110px;padding:8px 10px;border-radius:8px;border:1px solid #00e701;background:#061006;color:#fff;font-size:16px;font-weight:700;text-align:center;font-family:inherit;">
+    </div>
+    <div style="text-align:center;">
+      <div id="bannerPreview" style="font-size:12px;color:#6b7280;margin-bottom:4px;min-height:16px;"></div>
+      <button class="btn-green" onclick="submitBannerPayout()" style="font-weight:700;padding:9px 18px;">Save &amp; Next ▶</button>
+    </div>
+  </div>
+  <div style="text-align:right;">
+    <div style="font-size:11px;color:#6b7280;">Progress</div>
+    <div id="currentBonusProgress" style="font-size:16px;font-weight:800;color:#00e701;">0 / 0</div>
+  </div>
+</div>
+
+<div id="winnerScreen" style="display:none;margin-bottom:16px;border-radius:12px;overflow:hidden;border:2px solid #00e701;background:linear-gradient(135deg,#061006,#0a1a0a);">
+  <div style="padding:24px 24px 16px;text-align:center;">
+    <div style="font-size:13px;color:#00e701;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;">🏆 Hunt Complete 🏆</div>
+    <div id="winnerHeadline" style="font-size:26px;font-weight:800;color:#fff;line-height:1.3;margin-bottom:8px;"></div>
+    <div id="winnerSubline" style="font-size:14px;color:#6b7280;"></div>
+  </div>
+  <div id="winnerStats" style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#1e2428;"></div>
+</div>
+
+<div id="playersContainer" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px;align-items:flex-start;"></div>
+
+<h2>Bonus Hunt List</h2>
+<div style="margin:8px 0 8px;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:600;">
+  <strong>Live Scores:</strong> <span id="liveScoresBar" style="font-weight:400;">—</span>
+</div>
+<div style="margin:0 0 12px;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:10px;font-size:14px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;">
+  <div><span style="color:var(--muted);">Start Balance:</span> <span id="startBalanceDisplay" style="color:var(--green);font-weight:700;">$0.00</span></div>
+  <div><span style="color:var(--muted);">Total Payouts:</span> <span id="totalPayoutDisplay" style="color:#fff;font-weight:700;">$0.00</span></div>
+  <div><span style="color:var(--muted);">Profit / Loss:</span> <span id="profitLossDisplay" style="font-weight:700;">$0.00</span></div>
+</div>
+<div id="huntListMaster" class="hunt-list"><div id="huntListInner" class="hunt-list-inner"></div></div>
+<div id="historyLog" class="history"></div>
+</div>
+
+<!-- MODALS -->
+<div id="bonusModal" class="modal">
+  <div class="modal-card">
+    <h3 id="bonusModalTitle"></h3>
+    <p id="bonusModalSub" style="color:#aaa;font-size:13px;margin:4px 0 8px;"></p>
+    <input id="bonusSlotName" placeholder="Bonus name">
+    <input id="bonusBetSize" type="number" placeholder="Bet size ($)" min="0" step="0.01">
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn-green" onclick="submitBonusModal()">Add Bonus</button>
+      <button class="btn-dark" onclick="closeBonusModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="stealTypeModal" class="modal">
+  <div class="modal-card">
+    <h3 id="stealTypeTitle">Steal</h3>
+    <p id="stealTypeSub" style="color:#aaa;font-size:13px;margin:4px 0 14px;"></p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+      <button onclick="selectStealType('Bonus spun in',1)" style="padding:12px 14px;border-radius:8px;border:1.5px solid var(--border);background:#1a1e21;color:var(--text);font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;text-align:left;">
+        <span style="color:var(--green);font-weight:800;margin-right:8px;">+1</span> Bonus
+      </button>
+      <button onclick="selectStealType('Super bonus',3)" style="padding:12px 14px;border-radius:8px;border:1.5px solid var(--border);background:#1a1e21;color:var(--text);font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;text-align:left;">
+        <span style="color:#2563eb;font-weight:800;margin-right:8px;">+3</span> Super Bonus
+      </button>
+      <button onclick="selectStealType('Hidden bonus',5)" style="padding:12px 14px;border-radius:8px;border:1.5px solid var(--border);background:#1a1e21;color:var(--text);font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;text-align:left;">
+        <span style="color:#db2777;font-weight:800;margin-right:8px;">+5</span> Hidden Bonus
+      </button>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn-dark" onclick="closeStealTypeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="payoutModal" class="modal">
+  <div class="modal-card">
+    <h3 id="payoutModalTitle">Enter Payout</h3>
+    <p id="payoutModalSub" style="color:#aaa;font-size:13px;margin:4px 0 12px"></p>
+    <input id="payoutWinAmount" type="number" placeholder="Win amount ($)" min="0" step="0.01">
+    <div id="payoutPreview" style="margin:8px 0;padding:10px;background:#1a1a1a;border-radius:8px;font-size:13px;color:#aaa;min-height:38px;"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn-green" onclick="submitPayoutModal()">Save Payout</button>
+      <button class="btn-dark" onclick="closePayoutModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div id="editModal" class="modal">
+  <div class="modal-card">
+    <h3 id="editModalTitle">Edit Bonus</h3>
+    <p style="color:#aaa;font-size:13px;margin:4px 0 12px" id="editModalSub"></p>
+    <label>Slot Name</label>
+    <input id="editSlotName" placeholder="Slot name">
+    <label style="margin-top:4px;">Bonus Type</label>
+    <select id="editBonusType">
+      <option value="Bonus spun in" data-points="1">Bonus spun in (+1 pt)</option>
+      <option value="Super bonus" data-points="3">Super bonus (+3 pts)</option>
+      <option value="Hidden bonus" data-points="5">Hidden bonus (+5 pts)</option>
+      <option value="Steal" data-points="1">Steal (+1 pt)</option>
+      <option value="Steal (Bonus spun in)" data-points="2">Steal — Bonus (+2 pts)</option>
+      <option value="Steal (Super bonus)" data-points="4">Steal — Super (+4 pts)</option>
+      <option value="Steal (Hidden bonus)" data-points="6">Steal — Hidden (+6 pts)</option>
+    </select>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;" id="editModalActions">
+      <button class="btn-green" onclick="submitEditModal()">Save Changes</button>
+      <button class="btn-red" onclick="showDeleteConfirm()">Delete</button>
+      <button class="btn-dark" onclick="closeEditModal()">Cancel</button>
+    </div>
+    <div id="deleteConfirm" style="display:none;margin-top:10px;padding:10px;background:#1a0808;border:1px solid var(--red);border-radius:8px;text-align:center;">
+      <div style="font-size:13px;color:var(--red);margin-bottom:8px;">⚠️ Are you sure you want to delete this bonus?</div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button class="btn-red" onclick="deleteBonus()">Yes, Delete</button>
+        <button class="btn-dark" onclick="hideDeleteConfirm()">Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="baseHitModal" class="modal">
+  <div class="modal-card">
+    <h3 id="baseHitModalTitle">Base Hit</h3>
+    <p id="baseHitModalSub" style="color:#aaa;font-size:13px;margin:4px 0 12px;"></p>
+    <label>Win Amount ($)</label>
+    <input id="baseHitWin" type="number" placeholder="Win amount ($)" min="0" step="0.01" oninput="updateBaseHitPreview()">
+    <label>Bet Size ($)</label>
+    <input id="baseHitBet" type="number" placeholder="Bet size ($)" min="0" step="0.01" oninput="updateBaseHitPreview()">
+    <div id="baseHitPreview" style="margin:8px 0;padding:10px;background:#1a1a1a;border-radius:8px;font-size:13px;color:#aaa;min-height:38px;">Enter amounts to preview points.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;">
+      <button class="btn-green" onclick="submitBaseHit()">Add Points</button>
+      <button class="btn-dark" onclick="closeBaseHitModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────────────────────────────────
+const state = {
+  stage: 1,
+  nextPlayerId: 3,
+  biggestPayoutAwarded: false,
+  highestXWinner: null,
+  players: {
+    1: { name: 'Player 1', events: [], stealPenalties: 0, baseHitPoints: 0 },
+    2: { name: 'Player 2', events: [], stealPenalties: 0, baseHitPoints: 0 }
+  },
+  history: []
+};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function playerIds() { return Object.keys(state.players).map(Number); }
+
+function calcPayoutPoints(win, bet) {
+  if (!bet || bet <= 0) return 0;
+  const x = win / bet;
+  if (x === 0) return -5;
+  if (x < 10) return -1;
+  return Math.floor(x / 100);
+}
+
+function playerTotalPts(id) {
+  const p = state.players[id];
+  if (!p) return 0;
+  return p.events.reduce((a, e) =>
+    a + Number(e.points || 0) + (e.payout != null ? calcPayoutPoints(Number(e.payout), Number(e.betSize)) : 0) + Number(e.biggestPayoutBonus || 0)
+  , 0) + (p.baseHitPoints || 0) - (p.stealPenalties || 0);
+}
+
+function getAllEventsSorted() {
+  return playerIds().flatMap(id =>
+    state.players[id].events.map((e, i) => ({ ...e, playerName: state.players[id].name, player: id, idx: i }))
+  ).sort((a, b) => a.ts - b.ts);
+}
+
+function getCurrentBonusIndex(all) {
+  return all.findIndex(e => e.payout == null);
+}
+
+function addHistory(msg) {
+  state.history.unshift({ ts: Date.now(), msg });
+  renderHistory();
+}
+
+// ── PLAYER MANAGEMENT ─────────────────────────────────────────────────────
+function addPlayer() {
+  const id = state.nextPlayerId++;
+  state.players[id] = { name: `Player ${id}`, events: [], stealPenalties: 0, baseHitPoints: 0 };
+  renderPlayersPanel();
+  render();
+}
+
+function removePlayer(id) {
+  if (Object.keys(state.players).length <= 2) return;
+  delete state.players[id];
+  renderPlayersPanel();
+  render();
+}
+
+function renderPlayersPanel() {
+  const container = document.getElementById('playersContainer');
+  const ids = playerIds();
+  container.innerHTML = ids.map(id => {
+    const p = state.players[id];
+    return `<section class="panel" id="playerPanel${id}" style="flex:1;min-width:190px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
+        <input type="text" value="${esc(p.name)}" onblur="updatePlayerName(${id}, this.value)"
+          style="flex:1;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-family:inherit;font-weight:700;font-size:14px;">
+        ${ids.length > 2 ? `<button onclick="removePlayer(${id})" title="Remove player" style="background:var(--red);color:#fff;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;font-family:inherit;flex-shrink:0;">✕</button>` : ''}
+      </div>
+      <div class="score-box">
+        <div class="score" id="score${id}">0 pts</div>
+        <div>
+          <h2 id="displayName${id}" style="margin:0;font-size:15px;font-weight:700;">${esc(p.name)}</h2>
+          <p class="meta" id="stats${id}">Hunt list items: 0</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-green"  onclick="openBonusModal(${id},'Bonus spun in',1)">Bonus spun in +1</button>
+        <button class="btn-blue"   onclick="openBonusModal(${id},'Super bonus',3)">Super bonus +3</button>
+        <button class="btn-pink"   onclick="openBonusModal(${id},'Hidden bonus',5)">Hidden bonus +5</button>
+        <button class="btn-red"    onclick="stealBonus(${id})">Steal +1</button>
+        <button class="btn-dark"   onclick="stealNegative(${id})">Steal -1</button>
+        <button class="btn-purple" onclick="openBaseHitModal(${id})">Base Hit</button>
+      </div>
+    </section>`;
+  }).join('') +
+  `<button class="add-player-btn" onclick="addPlayer()">＋ Add Player</button>
+   <section class="panel" style="min-width:170px;flex:0 0 auto;">
+     <h3 style="margin:0 0 8px;font-size:14px;">Rules</h3>
+     <div class="rule-list">
+       <div class="rule-item">• Normal Bonus = 1 pt</div>
+       <div class="rule-item">• Super Bonus = 3 pts</div>
+       <div class="rule-item">• Hidden Bonus = 5 pts</div>
+       <div class="rule-item">• Steal = 1 pt</div>
+       <div class="rule-item" style="margin-top:8px;color:var(--muted);font-size:12px;">Payout multipliers:</div>
+       <div class="rule-item">• 0x = -5 pts</div>
+       <div class="rule-item">• &lt;10x = -1 pt</div>
+       <div class="rule-item">• 10x+ = 1pt per 100x</div>
+     </div>
+   </section>`;
+}
+
+// ── STAGE ─────────────────────────────────────────────────────────────────
+function setStage(s) {
+  state.stage = s;
+  stopTicker();
+  document.getElementById('btnStage1').classList.toggle('active', s === 1);
+  document.getElementById('btnStage2').classList.toggle('active', s === 2);
+  document.getElementById('stage2Banner').style.display = s === 2 ? 'flex' : 'none';
+  render();
+}
+
+// ── PLAYER NAME ───────────────────────────────────────────────────────────
+function updatePlayerName(id, name) {
+  if (!state.players[id]) return;
+  state.players[id].name = name.trim() || `Player ${id}`;
+  render();
+}
+
+// ── BONUS MODAL ───────────────────────────────────────────────────────────
+const modalState = { player: 1, label: '', points: 0 };
+function openBonusModal(player, label, points) {
+  modalState.player = player; modalState.label = label; modalState.points = points;
+  document.getElementById('bonusModal').style.display = 'flex';
+  document.getElementById('bonusModalTitle').textContent = label;
+  document.getElementById('bonusModalSub').textContent = `Enter bonus name for ${state.players[player].name}.`;
+  document.getElementById('bonusSlotName').value = '';
+  document.getElementById('bonusBetSize').value = document.getElementById('globalBet').value || '';
+}
+function closeBonusModal() { document.getElementById('bonusModal').style.display = 'none'; }
+function submitBonusModal() {
+  const slot = document.getElementById('bonusSlotName').value.trim();
+  const bet = Number(document.getElementById('bonusBetSize').value);
+  if (!slot || !bet) { alert('Please enter bonus name and bet size'); return; }
+  const p = state.players[modalState.player];
+  p.events.push({ label: modalState.label, points: modalState.points, slotName: slot, betSize: bet, payout: null, ts: Date.now() });
+  addHistory(`<strong>${esc(p.name)}</strong> added <strong>${esc(modalState.label)}</strong> — <strong>${esc(slot)}</strong> ($${bet.toFixed(2)}).`);
+  closeBonusModal(); render();
+}
+
+// ── STEAL ─────────────────────────────────────────────────────────────────
+const stealModalState = { player: 1 };
+function stealBonus(player) {
+  stealModalState.player = player;
+  document.getElementById('stealTypeModal').style.display = 'flex';
+  document.getElementById('stealTypeTitle').textContent = `Steal — ${state.players[player].name}`;
+  document.getElementById('stealTypeSub').textContent = `Choose bonus type being stolen. +1 steal pt + bonus pts.`;
+}
+function closeStealTypeModal() { document.getElementById('stealTypeModal').style.display = 'none'; }
+function selectStealType(bonusLabel, bonusPoints) {
+  closeStealTypeModal();
+  const player = stealModalState.player;
+  const total = 1 + bonusPoints;
+  openBonusModal(player, `Steal (${bonusLabel})`, total);
+  document.getElementById('bonusModalTitle').textContent = `Steal — ${bonusLabel}`;
+  document.getElementById('bonusModalSub').textContent = `${state.players[player].name} steals a ${bonusLabel}. +1 + ${bonusPoints} = +${total} pts.`;
+}
+function stealNegative(player) {
+  state.players[player].stealPenalties = (state.players[player].stealPenalties || 0) + 1;
+  addHistory(`<strong>${esc(state.players[player].name)}</strong> lost 1 pt via <strong>Steal -1</strong>.`);
+  render();
+}
+
+// ── BASE HIT (points only, no hunt list) ──────────────────────────────────
+const baseHitModalState = { player: 1 };
+function openBaseHitModal(player) {
+  baseHitModalState.player = player;
+  document.getElementById('baseHitModal').style.display = 'flex';
+  document.getElementById('baseHitModalTitle').textContent = `Base Hit — ${state.players[player].name}`;
+  document.getElementById('baseHitModalSub').textContent = `Points only — not added to the hunt list. 1pt per 100x (floor).`;
+  document.getElementById('baseHitWin').value = '';
+  document.getElementById('baseHitBet').value = document.getElementById('globalBet').value || '';
+  document.getElementById('baseHitPreview').textContent = 'Enter amounts to preview points.';
+}
+function closeBaseHitModal() { document.getElementById('baseHitModal').style.display = 'none'; }
+function updateBaseHitPreview() {
+  const win = Number(document.getElementById('baseHitWin').value);
+  const bet = Number(document.getElementById('baseHitBet').value);
+  const preview = document.getElementById('baseHitPreview');
+  if (!win || !bet || bet <= 0) { preview.textContent = 'Enter amounts to preview points.'; return; }
+  const x = (win / bet).toFixed(2);
+  const pts = Math.floor((win / bet) / 100);
+  preview.innerHTML = `<strong style="color:#eee">$${win.toFixed(2)}</strong> ÷ <strong style="color:#eee">$${bet.toFixed(2)}</strong> = <strong style="color:#f39c12">${x}x</strong> → <strong style="color:#f1c40f">+${pts} pt${pts !== 1 ? 's' : ''}</strong>`;
+}
+function submitBaseHit() {
+  const win = Number(document.getElementById('baseHitWin').value);
+  const bet = Number(document.getElementById('baseHitBet').value);
+  if (!win || !bet || bet <= 0) { alert('Please enter a valid win amount and bet size.'); return; }
+  const pts = Math.floor((win / bet) / 100);
+  const player = baseHitModalState.player;
+  state.players[player].baseHitPoints = (state.players[player].baseHitPoints || 0) + pts;
+  addHistory(`<strong>${esc(state.players[player].name)}</strong> Base Hit: $${win.toFixed(2)} @ $${bet.toFixed(2)} = ${(win/bet).toFixed(2)}x → <strong style="color:#f1c40f">+${pts} pt${pts !== 1 ? 's' : ''}</strong>`);
+  closeBaseHitModal(); render();
+}
+
+// ── PAYOUT MODAL ──────────────────────────────────────────────────────────
+const payoutModalState = { player: 1, eventIndex: -1 };
+function openPayoutModal(player, eventIndex) {
+  const ev = state.players[player]?.events[eventIndex];
+  if (!ev) return;
+  payoutModalState.player = player; payoutModalState.eventIndex = eventIndex;
+  document.getElementById('payoutModal').style.display = 'flex';
+  document.getElementById('payoutModalTitle').textContent = `Payout: ${ev.slotName}`;
+  document.getElementById('payoutModalSub').textContent = `${state.players[player].name} · Stake $${Number(ev.betSize).toFixed(2)}`;
+  document.getElementById('payoutWinAmount').value = ev.payout != null ? ev.payout : '';
+  updatePayoutPreview();
+  document.getElementById('payoutWinAmount').addEventListener('input', updatePayoutPreview);
+}
+function updatePayoutPreview() {
+  const inp = document.getElementById('payoutWinAmount');
+  const ev = state.players[payoutModalState.player]?.events[payoutModalState.eventIndex];
+  const preview = document.getElementById('payoutPreview');
+  if (!ev || inp.value === '') { preview.textContent = 'Enter a win amount to preview points.'; return; }
+  const win = Number(inp.value);
+  const x = (win / Number(ev.betSize)).toFixed(2);
+  const pts = calcPayoutPoints(win, Number(ev.betSize));
+  const col = pts < 0 ? 'var(--red)' : '#f1c40f';
+  preview.innerHTML = `<strong style="color:#eee">$${win.toFixed(2)}</strong> ÷ <strong style="color:#eee">$${Number(ev.betSize).toFixed(2)}</strong> = <strong style="color:#f39c12">${x}x</strong> → <strong style="color:${col}">${pts >= 0 ? '+' : ''}${pts} pt${Math.abs(pts) !== 1 ? 's' : ''}</strong>`;
+}
+function closePayoutModal() {
+  document.getElementById('payoutModal').style.display = 'none';
+  document.getElementById('payoutWinAmount').removeEventListener('input', updatePayoutPreview);
+}
+function submitPayoutModal() {
+  const win = Number(document.getElementById('payoutWinAmount').value);
+  if (isNaN(win) || win < 0) { alert('Please enter a valid win amount.'); return; }
+  const { player, eventIndex } = payoutModalState;
+  const ev = state.players[player].events[eventIndex];
+  ev.payout = win;
+  const pts = calcPayoutPoints(win, Number(ev.betSize));
+  const x = (win / Number(ev.betSize)).toFixed(2);
+  addHistory(`<strong>${esc(state.players[player].name)}</strong> payout on <strong>${esc(ev.slotName)}</strong>: $${win.toFixed(2)} (${x}x) → <strong style="color:#f1c40f">${pts >= 0 ? '+' : ''}${pts} pt${Math.abs(pts) !== 1 ? 's' : ''}</strong>`);
+  closePayoutModal();
+  checkBiggestPayoutBonus(getAllEventsSorted());
+  render();
+  if (state.stage === 2) {
+    const all = getAllEventsSorted();
+    const next = all[getCurrentBonusIndex(all)];
+    if (next) setTimeout(() => openPayoutModal(next.player, next.idx), 300);
+  }
+}
+
+// ── EDIT / DELETE ─────────────────────────────────────────────────────────
+const editModalState = { player: 1, eventIndex: -1 };
+function openEditModal(player, eventIndex, e) {
+  e.stopPropagation();
+  const ev = state.players[player]?.events[eventIndex];
+  if (!ev) return;
+  editModalState.player = player; editModalState.eventIndex = eventIndex;
+  document.getElementById('editModal').style.display = 'flex';
+  document.getElementById('editModalTitle').textContent = `Edit: ${ev.slotName}`;
+  document.getElementById('editModalSub').textContent = `${state.players[player].name} · $${Number(ev.betSize).toFixed(2)}`;
+  document.getElementById('editSlotName').value = ev.slotName;
+  const sel = document.getElementById('editBonusType');
+  for (let opt of sel.options) { if (opt.value === ev.label) { opt.selected = true; break; } }
+}
+function closeEditModal() { document.getElementById('editModal').style.display = 'none'; hideDeleteConfirm(); }
+function submitEditModal() {
+  const { player, eventIndex } = editModalState;
+  const ev = state.players[player].events[eventIndex];
+  const newName = document.getElementById('editSlotName').value.trim();
+  const sel = document.getElementById('editBonusType');
+  if (!newName) { alert('Please enter a slot name.'); return; }
+  ev.slotName = newName; ev.label = sel.value; ev.points = Number(sel.options[sel.selectedIndex].dataset.points);
+  addHistory(`✏️ <strong>${esc(state.players[player].name)}</strong> edited: <strong>${esc(newName)}</strong>`);
+  closeEditModal(); render();
+}
+function showDeleteConfirm() { document.getElementById('deleteConfirm').style.display = 'block'; document.getElementById('editModalActions').style.display = 'none'; }
+function hideDeleteConfirm() { document.getElementById('deleteConfirm').style.display = 'none'; document.getElementById('editModalActions').style.display = 'flex'; }
+function deleteBonus() {
+  const { player, eventIndex } = editModalState;
+  const ev = state.players[player].events[eventIndex];
+  if (ev.biggestPayoutBonus) state.biggestPayoutAwarded = false;
+  addHistory(`🗑️ <strong>${esc(state.players[player].name)}</strong> deleted: <strong>${esc(ev.slotName)}</strong>`);
+  state.players[player].events.splice(eventIndex, 1);
+  closeEditModal(); render();
+}
+
+// ── BIGGEST PAYOUT BONUS ──────────────────────────────────────────────────
+function checkBiggestPayoutBonus(all) {
+  if (state.biggestPayoutAwarded) return;
+  if (!all.length || !all.every(e => e.payout != null)) return;
+  let best = null;
+  for (const e of all) {
+    const x = Number(e.payout) / Number(e.betSize);
+    if (!best || x > best.x) best = { ...e, x };
+  }
+  if (!best) return;
+  state.players[best.player].events[best.idx].biggestPayoutBonus = 5;
+  state.biggestPayoutAwarded = true;
+  addHistory(`🏆 <strong>Biggest Payout!</strong> ${esc(best.playerName)}'s <strong>${esc(best.slotName)}</strong> at ${best.x.toFixed(2)}x — <strong style="color:#f1c40f">+5 bonus pts</strong>!`);
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────
+function renderPlayerScores() {
+  playerIds().forEach(id => {
+    const p = state.players[id];
+    const pts = playerTotalPts(id);
+    const scoreEl = document.getElementById(`score${id}`);
+    const nameEl  = document.getElementById(`displayName${id}`);
+    const statsEl = document.getElementById(`stats${id}`);
+    const inputEl = document.getElementById(`playerPanel${id}`)?.querySelector('input[type=text]');
+    if (scoreEl) scoreEl.textContent = pts + ' pts';
+    if (nameEl)  nameEl.textContent  = p.name;
+    if (statsEl) statsEl.textContent = `Hunt list items: ${p.events.length}`;
+    if (inputEl && document.activeElement !== inputEl) inputEl.value = p.name;
+  });
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyLog');
+  if (!el) return;
+  el.innerHTML = state.history.length
+    ? state.history.map(h => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px;">${new Date(h.ts).toLocaleTimeString()} — ${h.msg}</div>`).join('')
+    : '<div style="color:var(--muted);font-size:13px;">No history yet.</div>';
+}
+
+function updateLiveScores() {
+  const bar = document.getElementById('liveScoresBar');
+  if (bar) bar.innerHTML = playerIds().map(id =>
+    `<span style="color:var(--text)">${esc(state.players[id].name)}</span>: <span style="color:var(--green);font-weight:700;">${playerTotalPts(id)} pts</span>`
+  ).join('<span style="color:var(--muted);margin:0 8px;">|</span>');
+
+  const bal = Number(document.getElementById('startBalance').value) || 0;
+  const balEl = document.getElementById('startBalanceDisplay');
+  if (balEl) balEl.textContent = '$' + bal.toFixed(2);
+
+  const allEvents = playerIds().flatMap(id => state.players[id].events);
+  const totalPayout = allEvents.reduce((a, e) => a + (e.payout != null ? Number(e.payout) : 0), 0);
+  const payEl = document.getElementById('totalPayoutDisplay');
+  if (payEl) payEl.textContent = '$' + totalPayout.toFixed(2);
+
+  const pl = totalPayout - bal;
+  const plEl = document.getElementById('profitLossDisplay');
+  if (plEl) {
+    plEl.textContent = (pl >= 0 ? '+' : '') + '$' + pl.toFixed(2);
+    plEl.style.color = pl > 0 ? 'var(--green)' : pl < 0 ? 'var(--red)' : '#fff';
+  }
+}
+
+// ── WINNER SCREEN ─────────────────────────────────────────────────────────
+function renderWinnerScreen(all) {
+  const screen = document.getElementById('winnerScreen');
+  const allDone = all.length > 0 && all.every(e => e.payout != null);
+  if (!allDone || state.stage !== 2) { screen.style.display = 'none'; return; }
+  screen.style.display = 'block';
+
+  const ids = playerIds();
+  const scores = ids.map(id => ({ id, name: state.players[id].name, pts: playerTotalPts(id) })).sort((a,b) => b.pts - a.pts);
+  const winner = scores[0];
+  const isTie = scores.length > 1 && winner.pts === scores[1].pts;
+
+  document.getElementById('winnerHeadline').innerHTML = isTie
+    ? `It's a tie! ${scores.map(s=>esc(s.name)).join(' & ')} — ${winner.pts} pts each.`
+    : `Congratulations to ${esc(winner.name)}!`;
+  document.getElementById('winnerSubline').innerHTML = isTie
+    ? `All players must defend their honour next week.`
+    : `<strong style="color:var(--green)">${esc(winner.name)}</strong> defeats ${scores.slice(1).map(s=>esc(s.name)).join(', ')} and returns next week to defend their title.`;
+
+  const biggestPayout = all.reduce((best, e) => {
+    if (e.payout == null || !e.betSize) return best;
+    const x = Number(e.payout) / Number(e.betSize);
+    return (!best || x > best.x) ? { ...e, x } : best;
+  }, null);
+
+  function statCell(label, vals) {
+    return `<div style="background:#0b0e0f;padding:14px 16px;">
+      <div style="font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px;">${label}</div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        ${vals.map(v => `<div><span style="font-weight:700;font-size:15px;color:${v.highlight?'var(--green)':'#eee'}">${v.value}</span><div style="font-size:11px;color:#3a3f44;margin-top:2px;">${esc(v.name)}</div></div>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  const maxPts = Math.max(...scores.map(s=>s.pts));
+  document.getElementById('winnerStats').innerHTML =
+    statCell('Total Points', scores.map(s=>({ name:s.name, value:s.pts+' pts', highlight:s.pts===maxPts }))) +
+    statCell('Bonus Hunt Pts', ids.map(id => {
+      const v = state.players[id].events.reduce((a,e)=>a+Number(e.points||0),0) - (state.players[id].stealPenalties||0);
+      const mx = Math.max(...ids.map(i=>state.players[i].events.reduce((a,e)=>a+Number(e.points||0),0)-(state.players[i].stealPenalties||0)));
+      return { name:state.players[id].name, value:v+' pts', highlight:v===mx };
+    })) +
+    statCell('Payout Pts', ids.map(id => {
+      const v = state.players[id].events.reduce((a,e)=>a+(e.payout!=null?calcPayoutPoints(Number(e.payout),Number(e.betSize)):0),0);
+      const mx = Math.max(...ids.map(i=>state.players[i].events.reduce((a,e)=>a+(e.payout!=null?calcPayoutPoints(Number(e.payout),Number(e.betSize)):0),0)));
+      return { name:state.players[id].name, value:v+' pts', highlight:v===mx };
+    })) +
+    statCell('Base Hit Pts', ids.map(id => {
+      const v = state.players[id].baseHitPoints||0;
+      const mx = Math.max(...ids.map(i=>state.players[i].baseHitPoints||0));
+      return { name:state.players[id].name, value:v+' pts', highlight:v===mx&&v>0 };
+    })) +
+    statCell('Biggest Payout Bonus', ids.map(id=>({
+      name:state.players[id].name,
+      value:state.players[id].events.some(e=>e.biggestPayoutBonus)?'+5 pts 🏆':'—',
+      highlight:state.players[id].events.some(e=>e.biggestPayoutBonus)
+    }))) +
+    (biggestPayout ? statCell('Highest Multiplier', [{
+      name: biggestPayout.playerName,
+      value: biggestPayout.x.toFixed(2)+'x ('+esc(biggestPayout.slotName)+')',
+      highlight: true
+    }]) : '');
+}
+
+// ── STAGE 2 BANNER ────────────────────────────────────────────────────────
+function renderStage2Banner(all, currentIdx) {
+  const banner = document.getElementById('stage2Banner');
+  if (state.stage !== 2) { banner.style.display = 'none'; renderWinnerScreen(all); return; }
+  const total = all.length, done = all.filter(e => e.payout != null).length;
+  const allDone = total > 0 && done === total;
+  banner.style.display = allDone ? 'none' : 'flex';
+  renderWinnerScreen(all);
+  if (!allDone) {
+    document.getElementById('currentBonusProgress').textContent = `${done} / ${total}`;
+    const cur = all[currentIdx];
+    document.getElementById('currentBonusName').textContent = cur ? cur.slotName : '—';
+    document.getElementById('currentBonusPlayer').textContent = cur ? cur.playerName : '';
+    const inp = document.getElementById('bannerWinAmount');
+    if (inp) inp.value = cur && cur.payout != null ? cur.payout : '';
+    updateBannerPreview();
+  }
+}
+
+function updateBannerPreview() {
+  const all = getAllEventsSorted();
+  const cur = all[getCurrentBonusIndex(all)];
+  const preview = document.getElementById('bannerPreview');
+  if (!preview || !cur) return;
+  const inp = document.getElementById('bannerWinAmount');
+  if (!inp || inp.value === '') { preview.textContent = ''; return; }
+  const win = Number(inp.value);
+  const x = (win / Number(cur.betSize)).toFixed(2);
+  const pts = calcPayoutPoints(win, Number(cur.betSize));
+  const col = pts < 0 ? 'var(--red)' : '#f1c40f';
+  preview.innerHTML = `<span style="color:#f39c12">${x}x</span> → <span style="color:${col};font-weight:700">${pts>=0?'+':''}${pts}pt</span>`;
+}
+
+function submitBannerPayout() {
+  const all = getAllEventsSorted();
+  const currentIdx = getCurrentBonusIndex(all);
+  if (currentIdx === -1) return;
+  const cur = all[currentIdx];
+  const win = Number(document.getElementById('bannerWinAmount').value);
+  if (isNaN(win) || win < 0) { alert('Please enter a valid win amount.'); return; }
+  const ev = state.players[cur.player].events[cur.idx];
+  ev.payout = win;
+  const pts = calcPayoutPoints(win, Number(ev.betSize));
+  const x = (win / Number(ev.betSize)).toFixed(2);
+  addHistory(`<strong>${esc(state.players[cur.player].name)}</strong> payout on <strong>${esc(ev.slotName)}</strong>: $${win.toFixed(2)} (${x}x) → <strong style="color:#f1c40f">${pts>=0?'+':''}${pts} pt${Math.abs(pts)!==1?'s':''}</strong>`);
+  document.getElementById('bannerWinAmount').value = '';
+  document.getElementById('bannerPreview').textContent = '';
+  checkBiggestPayoutBonus(getAllEventsSorted());
+  render();
+}
+
+// ── HUNT LIST ─────────────────────────────────────────────────────────────
+let tickerInterval = null, tickerOffset = 0;
+const VISIBLE_ROWS = 4, TICKER_SPEED = 2500;
+
+function startTicker(total) {
+  stopTicker();
+  if (state.stage !== 1 || total <= VISIBLE_ROWS) return;
+  tickerInterval = setInterval(() => {
+    const inner = document.getElementById('huntListInner');
+    if (!inner) return;
+    const items = inner.querySelectorAll('.hunt-item');
+    const h = items[0] ? items[0].offsetHeight + 6 : 46;
+    tickerOffset = (tickerOffset + 1) % total;
+    inner.style.transition = 'transform .6s ease';
+    inner.style.transform = `translateY(-${tickerOffset * h}px)`;
+  }, TICKER_SPEED);
+}
+
+function stopTicker() {
+  if (tickerInterval) { clearInterval(tickerInterval); tickerInterval = null; }
+  tickerOffset = 0;
+  const inner = document.getElementById('huntListInner');
+  if (inner) { inner.style.transition = 'none'; inner.style.transform = 'translateY(0)'; }
+}
+
+function renderMasterHuntList() {
+  const all = getAllEventsSorted();
+  const currentIdx = state.stage === 2 ? getCurrentBonusIndex(all) : -1;
+  renderStage2Banner(all, currentIdx);
+
+  const inner = document.getElementById('huntListInner');
+  if (!inner) return;
+  const master = document.getElementById('huntListMaster');
+  if (state.stage === 1 && all.length > VISIBLE_ROWS) {
+    master.style.maxHeight = `${VISIBLE_ROWS * 52}px`;
+    master.style.overflow = 'hidden';
+  } else {
+    master.style.maxHeight = ''; master.style.overflow = '';
+  }
+
+  inner.innerHTML = all.length ? all.map((e, i) => {
+    const hasPayout = e.payout != null;
+    const isCurrent = state.stage === 2 && i === currentIdx;
+    const isDone = state.stage === 2 && hasPayout;
+    const payPts = hasPayout ? calcPayoutPoints(e.payout, Number(e.betSize)) : 0;
+    const x = hasPayout ? (e.payout / Number(e.betSize)).toFixed(2) : null;
+    const col = payPts < 0 ? 'var(--red)' : 'var(--gold)';
+    const payoutCell = hasPayout
+      ? `<span class="hunt-payout">$${Number(e.payout).toFixed(2)} <span style="color:#888">(${x}x)</span></span>
+         <span class="hunt-payout-pts" style="color:${col}">${payPts>=0?'+':''}${payPts}pt</span>`
+      : state.stage === 2 && !isCurrent
+        ? `<span class="payout-pending">pending</span>`
+        : `<span class="payout-pending">click to add payout</span>`;
+    const rowClass = ['hunt-item', isCurrent?'is-current':'', isDone?'is-done':''].filter(Boolean).join(' ');
+    const clickable = state.stage === 1 || isCurrent || hasPayout;
+    return `<div class="${rowClass}" ${clickable?`onclick="openPayoutModal(${e.player}, ${e.idx})"`:''}">
+      ${state.stage===2?`<span class="hunt-arrow">${isCurrent?'▶':''}</span>`:''}
+      <span class="hunt-num">${i+1}</span>
+      <span class="hunt-slot">${esc(e.slotName)}</span>
+      <span class="hunt-player">${esc(e.playerName)}</span>
+      <span class="hunt-bet">${e.betSize>0?'$'+Number(e.betSize).toFixed(2):''}</span>
+      ${payoutCell}
+      <span onclick="openEditModal(${e.player}, ${e.idx}, event)" title="Edit / Delete"
+        style="margin-left:auto;cursor:pointer;color:#555;font-size:14px;padding:2px 6px;border-radius:6px;transition:color .15s;"
+        onmouseover="this.style.color='#eee'" onmouseout="this.style.color='#555'">✏️</span>
+    </div>`;
+  }).join('') : '<div class="hunt-item" style="cursor:default;color:var(--muted);">No bonuses yet.</div>';
+
+  if (state.stage === 1 && all.length > VISIBLE_ROWS) startTicker(all.length);
+  else stopTicker();
+}
+
+// ── MAIN RENDER ───────────────────────────────────────────────────────────
+function render() {
+  renderPlayerScores();
+  renderHistory();
+  renderMasterHuntList();
+  updateLiveScores();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  renderPlayersPanel();
+  render();
+  document.getElementById('startBalance').addEventListener('input', updateLiveScores);
+});
+
+window.addEventListener('beforeunload', e => {
+  const hasData = playerIds().some(id => state.players[id].events.length > 0);
+  if (hasData) { e.preventDefault(); e.returnValue = ''; }
+});
+
+document.addEventListener('keydown', e => {
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  const typing = tag === 'input' || tag === 'textarea';
+  if ((e.key==='F5') || ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='r')) e.preventDefault();
+  if (!typing && e.key==='Backspace') e.preventDefault();
+});
+</script></body></html>
